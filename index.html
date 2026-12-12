@@ -48,8 +48,11 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h2 class="font-bold text-slate-900 text-base">1. Resultado Oficial</h2>
-          <p class="text-xs text-slate-500">Digite as 6 dezenas ou busque o último sorteio</p>
+          <div class="flex items-center gap-2">
+            <h2 class="font-bold text-slate-900 text-base">1. Resultado Oficial</h2>
+            <span id="official-concurso-pill" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+          </div>
+          <p class="text-xs text-slate-500">Digite as 6 dezenas, busque o último sorteio ou informe um concurso</p>
         </div>
         <button id="btn-fetch-latest" onclick="fetchLatestResult()"
           class="text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
@@ -76,13 +79,20 @@
       <!-- Concurso e Rateio Opcional -->
       <details class="group mt-2" open>
         <summary class="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer select-none flex items-center gap-1">
-          <span>▸ Concurso e valores de rateio (usados no cálculo de prêmios e cotas)</span>
+          <span>▸ Concurso e valores de rateio (preenchimento automático ao ler bilhete)</span>
         </summary>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nº Concurso</label>
-            <input type="number" id="input-concurso" placeholder="Ex: 2950"
-              class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+            <div class="flex gap-1">
+              <input type="number" id="input-concurso" placeholder="Ex: 2810"
+                class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+              <button type="button" onclick="fetchResultByContest(document.getElementById('input-concurso').value.trim())"
+                title="Buscar resultado deste concurso"
+                class="px-2 py-1.5 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg transition shrink-0">
+                🔍
+              </button>
+            </div>
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quadra (R$)</label>
@@ -108,10 +118,10 @@
       <div class="flex items-start justify-between gap-2 mb-1">
         <h2 class="font-bold text-slate-900 text-base">2. Fotografar ou Enviar Bilhetes</h2>
         <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-          Detecta Bolão Caixa
+          Auto-conferência por concurso
         </span>
       </div>
-      <p class="text-xs text-slate-500 mb-4">Tire foto de apostas individuais ou recibos de Bolão Caixa (a IA lê os jogos e a quantidade de cotas automaticamente).</p>
+      <p class="text-xs text-slate-500 mb-4">Tire foto de apostas individuais ou recibos de Bolão Caixa. Ao identificar o concurso, o app busca o resultado e confere os acertos na hora.</p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <!-- Câmera Traseira Direta -->
@@ -350,7 +360,7 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-lg opacity-0 pointer-events-none transition-opacity z-50 max-w-[92vw] text-center"></div>
 
   <script>
-    const STORAGE_KEY = 'megasena_ia_state_v2';
+    const STORAGE_KEY = 'megasena_ia_state_v3';
     const SETTINGS_KEY = 'megasena_ia_settings_v2';
     const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
@@ -358,6 +368,7 @@
       officialNumbers: ['', '', '', '', '', ''],
       concurso: '',
       prizes: { quadra: '', quina: '', sena: '' },
+      resultsByContest: {},
       tickets: [],
       bolaoGroup: {
         enabled: false,
@@ -397,11 +408,16 @@
           }
         }
 
-        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(localStorage.getItem('megasena_ia_state_v1'));
+        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY))
+          || JSON.parse(localStorage.getItem('megasena_ia_state_v2'))
+          || JSON.parse(localStorage.getItem('megasena_ia_state_v1'));
+
         if (savedState) {
           state = {
             ...state,
             ...savedState,
+            prizes: { ...state.prizes, ...(savedState.prizes || {}) },
+            resultsByContest: { ...(savedState.resultsByContest || {}) },
             bolaoGroup: { ...state.bolaoGroup, ...(savedState.bolaoGroup || {}) }
           };
         }
@@ -418,7 +434,13 @@
       document.getElementById('prize-quina').value = state.prizes.quina || '';
       document.getElementById('prize-sena').value = state.prizes.sena || '';
 
-      ['input-concurso', 'prize-quadra', 'prize-quina', 'prize-sena'].forEach(id => {
+      document.getElementById('input-concurso').addEventListener('input', syncMetaInputs);
+      document.getElementById('input-concurso').addEventListener('change', (e) => {
+        const contest = e.target.value.trim();
+        if (contest) fetchResultByContest(contest, { silentIfMissing: true });
+      });
+
+      ['prize-quadra', 'prize-quina', 'prize-sena'].forEach(id => {
         document.getElementById(id).addEventListener('input', syncMetaInputs);
       });
 
@@ -471,6 +493,21 @@
       e.target.value = val;
 
       state.officialNumbers[idx] = val;
+
+      const contestKey = String(state.concurso || '').trim();
+      if (contestKey) {
+        const existing = state.resultsByContest[contestKey] || {};
+        const nums = state.officialNumbers
+          .map(v => parseInt(v, 10))
+          .filter(n => !isNaN(n) && n >= 1 && n <= 60);
+        state.resultsByContest[contestKey] = {
+          ...existing,
+          concurso: contestKey,
+          numbers: nums,
+          prizes: { ...state.prizes }
+        };
+      }
+
       saveState();
       renderAll();
 
@@ -484,6 +521,11 @@
       state.prizes.quadra = document.getElementById('prize-quadra').value;
       state.prizes.quina = document.getElementById('prize-quina').value;
       state.prizes.sena = document.getElementById('prize-sena').value;
+
+      if (state.concurso && state.resultsByContest[state.concurso]) {
+        state.resultsByContest[state.concurso].prizes = { ...state.prizes };
+      }
+
       saveState();
       renderAll();
     }
@@ -495,56 +537,148 @@
       return new Set(nums);
     }
 
+    function applyContestResultToTop(record, { updateTop = true } = {}) {
+      if (!record || !Array.isArray(record.numbers) || record.numbers.length === 0) return;
+
+      const contestStr = String(record.concurso || '').trim();
+      if (contestStr) {
+        state.resultsByContest[contestStr] = {
+          concurso: contestStr,
+          numbers: record.numbers.slice(0, 6),
+          prizes: { ...(record.prizes || {}) }
+        };
+      }
+
+      if (!updateTop) return;
+
+      const balls = document.querySelectorAll('.official-ball');
+      const formattedNums = [];
+      for (let i = 0; i < 6; i++) {
+        const val = record.numbers[i] ? String(record.numbers[i]).padStart(2, '0') : '';
+        formattedNums.push(val);
+        if (balls[i]) balls[i].value = val;
+      }
+      state.officialNumbers = formattedNums;
+
+      if (contestStr) {
+        state.concurso = contestStr;
+        document.getElementById('input-concurso').value = contestStr;
+      }
+
+      if (record.prizes) {
+        if (record.prizes.sena !== undefined && record.prizes.sena !== '') state.prizes.sena = record.prizes.sena;
+        if (record.prizes.quina !== undefined && record.prizes.quina !== '') state.prizes.quina = record.prizes.quina;
+        if (record.prizes.quadra !== undefined && record.prizes.quadra !== '') state.prizes.quadra = record.prizes.quadra;
+        document.getElementById('prize-sena').value = state.prizes.sena || '';
+        document.getElementById('prize-quina').value = state.prizes.quina || '';
+        document.getElementById('prize-quadra').value = state.prizes.quadra || '';
+      }
+    }
+
+    function normalizeLotteryPayload(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const dezenasRaw = raw.listaDezenas || raw.dezenas || [];
+      const numbers = dezenasRaw
+        .slice(0, 6)
+        .map(d => parseInt(String(d).replace(/\D/g, ''), 10))
+        .filter(n => !isNaN(n) && n >= 1 && n <= 60);
+
+      if (numbers.length < 6) return null;
+
+      const prizes = { quadra: '', quina: '', sena: '' };
+      if (Array.isArray(raw.listaRateioPremio)) {
+        raw.listaRateioPremio.forEach(r => {
+          if (r.faixa === 1 && r.valorPremio) prizes.sena = r.valorPremio;
+          if (r.faixa === 2 && r.valorPremio) prizes.quina = r.valorPremio;
+          if (r.faixa === 3 && r.valorPremio) prizes.quadra = r.valorPremio;
+        });
+      } else if (Array.isArray(raw.premiacoes)) {
+        raw.premiacoes.forEach(p => {
+          const desc = String(p.descricao || p.faixa || '').toLowerCase();
+          if (desc.includes('6') || desc.includes('sena') || p.faixa === 1) prizes.sena = p.valorPremio ?? prizes.sena;
+          if (desc.includes('5') || desc.includes('quina') || p.faixa === 2) prizes.quina = p.valorPremio ?? prizes.quina;
+          if (desc.includes('4') || desc.includes('quadra') || p.faixa === 3) prizes.quadra = p.valorPremio ?? prizes.quadra;
+        });
+      }
+
+      return {
+        concurso: String(raw.numero || raw.concurso || '').trim(),
+        numbers,
+        prizes
+      };
+    }
+
+    async function queryLotteryEndpoint(contestOrLatest) {
+      const target = contestOrLatest ? String(contestOrLatest).trim() : 'ultimo';
+      const isLatest = !contestOrLatest || target.toLowerCase() === 'ultimo' || target.toLowerCase() === 'latest';
+
+      const endpoints = isLatest
+        ? [
+            'https://api.guidi.dev.br/loteria/megasena/ultimo',
+            'https://loteriascaixa-api.herokuapp.com/api/megasena/latest'
+          ]
+        : [
+            `https://api.guidi.dev.br/loteria/megasena/${encodeURIComponent(target)}`,
+            `https://loteriascaixa-api.herokuapp.com/api/megasena/${encodeURIComponent(target)}`
+          ];
+
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const parsed = normalizeLotteryPayload(json);
+          if (parsed) return parsed;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function fetchResultByContest(contestNumber, { silentIfMissing = false, updateTop = true } = {}) {
+      const cleanContest = String(contestNumber || '').trim();
+      if (!cleanContest) return null;
+
+      if (state.resultsByContest[cleanContest]?.numbers?.length === 6) {
+        const cached = state.resultsByContest[cleanContest];
+        applyContestResultToTop(cached, { updateTop });
+        saveState();
+        renderAll();
+        return cached;
+      }
+
+      const spinner = document.getElementById('fetch-spinner');
+      spinner.classList.add('animate-spin');
+      try {
+        const record = await queryLotteryEndpoint(cleanContest);
+        if (record) {
+          applyContestResultToTop(record, { updateTop });
+          saveState();
+          renderAll();
+          if (!silentIfMissing) {
+            showToast(`Concurso ${record.concurso} carregado e conferido!`);
+          }
+          return record;
+        }
+        if (!silentIfMissing) {
+          showToast(`Concurso ${cleanContest} não encontrado. Digite as 6 dezenas manualmente.`);
+        }
+        return null;
+      } finally {
+        spinner.classList.remove('animate-spin');
+      }
+    }
+
     async function fetchLatestResult() {
       const spinner = document.getElementById('fetch-spinner');
       spinner.classList.add('animate-spin');
       try {
-        let data = null;
-        try {
-          const res = await fetch('https://api.guidi.dev.br/loteria/megasena/ultimo');
-          if (res.ok) data = await res.json();
-        } catch (_) {}
+        const record = await queryLotteryEndpoint('ultimo');
+        if (!record) throw new Error('Indisponível');
 
-        if (!data || !data.listaDezenas) {
-          const res2 = await fetch('https://loteriascaixa-api.herokuapp.com/api/megasena/latest');
-          if (res2.ok) {
-            const d2 = await res2.json();
-            data = {
-              numero: d2.concurso,
-              listaDezenas: d2.dezenas,
-              listaRateioPremio: d2.premiacoes?.map(p => ({ faixa: p.faixa, valorPremio: p.valorPremio }))
-            };
-          }
-        }
-
-        if (!data || !data.listaDezenas) throw new Error('Indisponível');
-
-        const balls = document.querySelectorAll('.official-ball');
-        data.listaDezenas.slice(0, 6).forEach((dez, i) => {
-          const formatted = String(dez).padStart(2, '0');
-          balls[i].value = formatted;
-          state.officialNumbers[i] = formatted;
-        });
-
-        if (data.numero) {
-          state.concurso = String(data.numero);
-          document.getElementById('input-concurso').value = state.concurso;
-        }
-
-        if (Array.isArray(data.listaRateioPremio)) {
-          data.listaRateioPremio.forEach(r => {
-            if (r.faixa === 1 && r.valorPremio) state.prizes.sena = r.valorPremio;
-            if (r.faixa === 2 && r.valorPremio) state.prizes.quina = r.valorPremio;
-            if (r.faixa === 3 && r.valorPremio) state.prizes.quadra = r.valorPremio;
-          });
-          document.getElementById('prize-sena').value = state.prizes.sena || '';
-          document.getElementById('prize-quina').value = state.prizes.quina || '';
-          document.getElementById('prize-quadra').value = state.prizes.quadra || '';
-        }
-
+        applyContestResultToTop(record, { updateTop: true });
         saveState();
         renderAll();
-        showToast(`Concurso ${state.concurso || 'oficial'} carregado!`);
+        showToast(`Concurso ${record.concurso || 'oficial'} carregado!`);
       } catch (err) {
         showToast('Não foi possível buscar online. Digite os 6 números manualmente.');
       } finally {
@@ -673,10 +807,11 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
 
           const detectedCotas = parseInt(extracted.total_cotas, 10);
           const isBolao = Boolean(extracted.is_bolao) || (detectedCotas > 1);
+          const concursoStr = extracted.concurso ? String(extracted.concurso).trim() : '';
 
           state.tickets.unshift({
             id: Date.now() + Math.random(),
-            concurso: extracted.concurso || '',
+            concurso: concursoStr,
             dataSorteio: extracted.data_sorteio || '',
             games: cleanGames.length ? cleanGames : [[1, 2, 3, 4, 5, 6]],
             previewUrl: compressed.previewUrl,
@@ -686,6 +821,18 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
             minhasCotas: 1,
             valorCota: extracted.valor_cota || ''
           });
+
+          if (concursoStr) {
+            text.textContent = `Concurso ${concursoStr} identificado! Buscando resultado oficial...`;
+            const found = await fetchResultByContest(concursoStr, { silentIfMissing: true, updateTop: true });
+            if (found) {
+              showToast(`Concurso ${concursoStr} preenchido e acertos conferidos!`);
+            } else {
+              document.getElementById('input-concurso').value = concursoStr;
+              state.concurso = concursoStr;
+              showToast(`Concurso ${concursoStr} identificado. Resultado oficial não encontrado online.`);
+            }
+          }
         } catch (err) {
           showToast(err.message || 'Erro ao ler imagem.');
         }
@@ -694,6 +841,27 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       banner.classList.add('hidden');
       saveState();
       renderAll();
+    }
+
+    function getWinningSetForTicket(ticket) {
+      const contestKey = String(ticket?.concurso || '').trim();
+      if (contestKey && state.resultsByContest[contestKey]?.numbers?.length === 6) {
+        return new Set(state.resultsByContest[contestKey].numbers);
+      }
+      if (!contestKey || String(state.concurso || '').trim() === contestKey) {
+        return getValidOfficialSet();
+      }
+      return new Set();
+    }
+
+    function getPrizesForTicket(ticket) {
+      const contestKey = String(ticket?.concurso || '').trim();
+      const contestPrizes = contestKey ? state.resultsByContest[contestKey]?.prizes : null;
+      return {
+        quadra: parseFloat((contestPrizes && contestPrizes.quadra) || state.prizes.quadra) || 0,
+        quina: parseFloat((contestPrizes && contestPrizes.quina) || state.prizes.quina) || 0,
+        sena: parseFloat((contestPrizes && contestPrizes.sena) || state.prizes.sena) || 0
+      };
     }
 
     function toggleBolaoGroup(enabled) {
@@ -818,9 +986,17 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
     }
 
     function renderAll() {
-      const officialSet = getValidOfficialSet();
       const summarySection = document.getElementById('summary-section');
       const listEl = document.getElementById('tickets-list');
+      const pillEl = document.getElementById('official-concurso-pill');
+
+      const activeOfficialSet = getValidOfficialSet();
+      if (state.concurso && activeOfficialSet.size > 0) {
+        pillEl.textContent = `Concurso ${state.concurso}`;
+        pillEl.classList.remove('hidden');
+      } else {
+        pillEl.classList.add('hidden');
+      }
 
       let totalGames = 0;
       let countSena = 0;
@@ -829,10 +1005,6 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       let totalGrossPrize = 0;
       let totalMyPrize = 0;
       let hasBolaoTicket = false;
-
-      const vQuadra = parseFloat(state.prizes.quadra) || 0;
-      const vQuina = parseFloat(state.prizes.quina) || 0;
-      const vSena = parseFloat(state.prizes.sena) || 0;
 
       if (state.tickets.length === 0) {
         summarySection.classList.add('hidden');
@@ -849,18 +1021,22 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       summarySection.classList.remove('hidden');
 
       listEl.innerHTML = state.tickets.map((ticket, tIdx) => {
-        const diffConcurso = state.concurso && ticket.concurso && String(state.concurso) !== String(ticket.concurso);
+        const winSet = getWinningSetForTicket(ticket);
+        const ticketPrizes = getPrizesForTicket(ticket);
+        const hasResultForTicket = winSet.size > 0;
         let ticketGrossPrize = 0;
 
         const gamesHtml = ticket.games.map((game, gIdx) => {
           totalGames++;
-          const hits = game.filter(n => officialSet.has(n)).length;
+          const hits = game.filter(n => winSet.has(n)).length;
 
-          if (hits === 6) { countSena++; ticketGrossPrize += vSena; }
-          else if (hits === 5) { countQuina++; ticketGrossPrize += vQuina; }
-          else if (hits === 4) { countQuadra++; ticketGrossPrize += vQuadra; }
+          if (hits === 6) { countSena++; ticketGrossPrize += ticketPrizes.sena; }
+          else if (hits === 5) { countQuina++; ticketGrossPrize += ticketPrizes.quina; }
+          else if (hits === 4) { countQuadra++; ticketGrossPrize += ticketPrizes.quadra; }
 
-          let badge = `<span class="text-[11px] font-semibold text-slate-400">${hits} acerto${hits === 1 ? '' : 's'}</span>`;
+          let badge = hasResultForTicket
+            ? `<span class="text-[11px] font-semibold text-slate-400">${hits} acerto${hits === 1 ? '' : 's'}</span>`
+            : `<span class="text-[11px] font-medium text-slate-400">Aguardando resultado</span>`;
           let rowBg = 'bg-slate-50/70 border-slate-200/70';
 
           if (hits === 6) {
@@ -877,7 +1053,7 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
           }
 
           const ballsHtml = game.map(num => {
-            const isHit = officialSet.has(num);
+            const isHit = winSet.has(num);
             return `<span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${
               isHit
                 ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-300'
@@ -924,6 +1100,10 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
 
         totalMyPrize += myShareForTicket;
 
+        const contestNumbersLabel = hasResultForTicket
+          ? `<span class="text-[11px] font-semibold text-emerald-700">Sorteio: ${[...winSet].map(n => String(n).padStart(2, '0')).join(' - ')}</span>`
+          : '';
+
         return `
           <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between gap-2">
@@ -935,7 +1115,10 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
                     ${ticket.concurso ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Conc. ${ticket.concurso}</span>` : ''}
                     ${isBolaoTicket ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">👥 Bolão ${ticket.totalCotas}c</span>` : ''}
                   </div>
-                  ${ticket.dataSorteio ? `<p class="text-[11px] text-slate-500">Sorteio: ${ticket.dataSorteio}</p>` : ''}
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${ticket.dataSorteio ? `<p class="text-[11px] text-slate-500">Data: ${ticket.dataSorteio}</p>` : ''}
+                    ${contestNumbersLabel}
+                  </div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5">
@@ -943,11 +1126,6 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
                 <button onclick="deleteTicket(${ticket.id})" class="px-2 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 rounded-lg transition">✕</button>
               </div>
             </div>
-
-            ${diffConcurso ? `
-              <div class="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium">
-                ⚠️ Atenção: este bilhete é do concurso <strong>${ticket.concurso}</strong>, mas o resultado oficial acima é do concurso <strong>${state.concurso}</strong>.
-              </div>` : ''}
 
             ${ticket.warning ? `
               <div class="px-4 py-2 bg-red-50 border-b border-red-200 text-red-700 text-xs font-medium">
@@ -1023,7 +1201,7 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       modal.classList.remove('flex');
     }
 
-    function saveEditedTicket() {
+    async function saveEditedTicket() {
       const ticket = state.tickets.find(t => t.id === editingTicketId);
       if (!ticket) return;
       ticket.concurso = document.getElementById('edit-concurso').value.trim();
@@ -1048,10 +1226,14 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       ticket.valorCota = document.getElementById('edit-valor-cota').value;
       ticket.warning = '';
 
+      if (ticket.concurso) {
+        await fetchResultByContest(ticket.concurso, { silentIfMissing: true, updateTop: true });
+      }
+
       saveState();
       renderAll();
       closeEditModal();
-      showToast('Bilhete atualizado!');
+      showToast('Bilhete atualizado e conferido!');
     }
 
     function openImageModal(src) {
@@ -1090,7 +1272,7 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
     }
 
     function copySummaryWhatsApp() {
-      const official = [...getValidOfficialSet()].sort((a, b) => a - b).map(n => String(n).padStart(2, '0')).join(' - ');
+      const official = [...getValidOfficialSet()].map(n => String(n).padStart(2, '0')).join(' - ');
       const text = `🍀 *Conferência Mega-Sena* ${state.concurso ? `(Conc. ${state.concurso})` : ''}\n` +
         `🎱 Resultado: ${official || 'Não informado'}\n` +
         `🎟️ Bilhetes: ${document.getElementById('stat-tickets').textContent} | Jogos: ${document.getElementById('stat-games').textContent}\n` +
@@ -1106,24 +1288,22 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
         return;
       }
 
-      const official = [...getValidOfficialSet()].sort((a, b) => a - b).map(n => String(n).padStart(2, '0')).join(' - ');
+      const official = [...getValidOfficialSet()].map(n => String(n).padStart(2, '0')).join(' - ');
       const bolaoTitle = state.bolaoGroup.nome.trim() || 'Bolão Mega-Sena';
       const totalCotas = participants.reduce((acc, p) => acc + (p.cotas || 1), 0);
 
-      const officialSet = getValidOfficialSet();
-      const vQuadra = parseFloat(state.prizes.quadra) || 0;
-      const vQuina = parseFloat(state.prizes.quina) || 0;
-      const vSena = parseFloat(state.prizes.sena) || 0;
       let totalGrossPrize = 0;
       let totalGames = 0;
 
       state.tickets.forEach(t => {
+        const winSet = getWinningSetForTicket(t);
+        const ticketPrizes = getPrizesForTicket(t);
         t.games.forEach(g => {
           totalGames++;
-          const hits = g.filter(n => officialSet.has(n)).length;
-          if (hits === 6) totalGrossPrize += vSena;
-          else if (hits === 5) totalGrossPrize += vQuina;
-          else if (hits === 4) totalGrossPrize += vQuadra;
+          const hits = g.filter(n => winSet.has(n)).length;
+          if (hits === 6) totalGrossPrize += ticketPrizes.sena;
+          else if (hits === 5) totalGrossPrize += ticketPrizes.quina;
+          else if (hits === 4) totalGrossPrize += ticketPrizes.quadra;
         });
       });
 
