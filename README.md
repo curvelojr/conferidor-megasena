@@ -1,31 +1,9 @@
-# 🍀 Conferidor Mega-Sena IA
+# 🍀 Conferidor Mega-Sena IA (com Gestão de Bolões)
 
-Aplicativo web responsivo (PWA) que utiliza visão computacional (Gemini API) para ler fotos de bilhetes físicos da Mega-Sena e comparar automaticamente todos os jogos com o resultado oficial.
+Aplicativo web responsivo (PWA) que utiliza visão computacional (Gemini API) para ler fotos de bilhetes físicos da Mega-Sena — incluindo recibos de **Bolão Caixa** —, conferir todos os jogos e calcular a divisão de cotas entre participantes.
 
-## Estrutura do Projeto
+## Recursos
 
-```text
-conferidor-megasena/
-├── index.html          # App completo (PWA, câmera, leitura por IA e conferência)
-├── manifest.json       # Permite instalar o app na tela inicial do Android/iOS
-├── api/
-│   └── analyze.js      # Endpoint serverless (Vercel) para proteger a API Key
-├── .gitignore          # Evita subir arquivos locais ou chaves (.env)
-└── README.md           # Instruções de instalação e deploy
-```
-
-## Como publicar gratuitamente
-
-### Opção A: Vercel (Recomendado — Chave API oculta no servidor)
-1. Gere uma chave gratuita em [Google AI Studio](https://aistudio.google.com/apikey).
-2. Suba este repositório para o seu GitHub.
-3. Acesse [vercel.com](https://vercel.com), clique em **Add New Project** e importe o repositório.
-4. Em **Environment Variables**, adicione:
-   - Nome: `GEMINI_API_KEY`
-   - Valor: `sua_chave_aqui`
-5. Clique em **Deploy**.
-
-### Opção B: GitHub Pages (100% Estático)
-1. No repositório do GitHub, vá em **Settings → Pages**.
-2. Em **Branch**, selecione `main` e clique em **Save**.
-3. Abra o link gerado no celular, toque no ícone **⚙️** no topo e cole sua chave do Google AI Studio (ela fica salva apenas no seu navegador).
+- **Leitura automática de Bolão Caixa por foto:** identifica os jogos, detecta se o recibo é um bolão, extrai a quantidade total de cotas e calcula o prêmio por cota e a sua parte.
+- **Modo Bolão & Divisão de Cotas:** cadastre participantes, defina quantas cotas cada um pegou, controle quem já pagou (`Pago` / `Pendente`) e gere uma prestação de contas formatada para o WhatsApp.
+- **Busca do último sorteio:** preenche as 6 dezenas e o rateio oficial automaticamente.

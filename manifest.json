@@ -1,7 +1,7 @@
 {
   "name": "Conferidor Mega-Sena IA",
   "short_name": "Mega-Sena IA",
-  "description": "Fotografe seus bilhetes da Mega-Sena e confira todos os jogos automaticamente com IA.",
+  "description": "Fotografe seus bilhetes da Mega-Sena e confira jogos individuais e bolões com IA.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f3f5f8",

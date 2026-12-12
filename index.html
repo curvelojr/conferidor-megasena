@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0066b3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Conferidor Mega-Sena IA</title>
+  <title>Conferidor Mega-Sena IA — Bolões & Apostas</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -29,7 +29,7 @@
         </div>
         <div>
           <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Conferidor Mega-Sena</h1>
-          <p class="text-[11px] text-white/80">Leitura automática de bilhetes por IA</p>
+          <p class="text-[11px] text-white/80">Leitura por IA • Individual e Bolões</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -74,9 +74,9 @@
       </div>
 
       <!-- Concurso e Rateio Opcional -->
-      <details class="group mt-2">
+      <details class="group mt-2" open>
         <summary class="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer select-none flex items-center gap-1">
-          <span>▸ Concurso e valores de premiação (opcional)</span>
+          <span>▸ Concurso e valores de rateio (usados no cálculo de prêmios e cotas)</span>
         </summary>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100">
           <div>
@@ -105,8 +105,13 @@
 
     <!-- Seção 2: Captura de Bilhetes -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
-      <h2 class="font-bold text-slate-900 text-base mb-1">2. Fotografar ou Enviar Bilhetes</h2>
-      <p class="text-xs text-slate-500 mb-4">Tire foto de cada recibo da lotérica ou selecione várias imagens da galeria.</p>
+      <div class="flex items-start justify-between gap-2 mb-1">
+        <h2 class="font-bold text-slate-900 text-base">2. Fotografar ou Enviar Bilhetes</h2>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+          Detecta Bolão Caixa
+        </span>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Tire foto de apostas individuais ou recibos de Bolão Caixa (a IA lê os jogos e a quantidade de cotas automaticamente).</p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <!-- Câmera Traseira Direta -->
@@ -131,7 +136,89 @@
       </div>
     </section>
 
-    <!-- Seção 3: Resumo Geral -->
+    <!-- Seção 3: Gerenciador de Bolão em Grupo (Divisão de Cotas) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-lg">
+            👥
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-base leading-tight">Modo Bolão & Divisão de Cotas</h2>
+            <p class="text-xs text-slate-500">Organize participantes, pagamentos e divida o prêmio</p>
+          </div>
+        </div>
+        <label class="inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="toggle-bolao-group" class="sr-only peer" onchange="toggleBolaoGroup(this.checked)" />
+          <div class="relative w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+        </label>
+      </div>
+
+      <div id="bolao-group-panel" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
+        <!-- Dados do Bolão -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nome do Bolão</label>
+            <input type="text" id="bolao-name" placeholder="Ex: Bolão da Firma / Família"
+              class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Valor por Cota (R$ — opcional)</label>
+            <input type="number" id="bolao-quota-price" step="0.01" placeholder="Ex: 25.00"
+              class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Adicionar Participante -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase mb-2">Adicionar Participante</label>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input type="text" id="new-part-name" placeholder="Nome do participante"
+              onkeydown="if(event.key==='Enter') addParticipant()"
+              class="flex-1 min-w-[150px] px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-500">Cotas:</span>
+              <input type="number" id="new-part-cotas" min="1" value="1"
+                class="w-16 px-2.5 py-2 text-sm text-center font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+            </div>
+            <button onclick="addParticipant()"
+              class="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition shrink-0">
+              + Adicionar
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumo Financeiro do Bolão -->
+        <div id="bolao-group-metrics" class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-[10px] font-bold text-indigo-500 uppercase">Total de Cotas</div>
+            <div class="text-base font-extrabold text-indigo-950 mt-0.5" id="bg-total-cotas">0</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[10px] font-bold text-slate-500 uppercase">Arrecadado</div>
+            <div class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5" id="bg-collected">R$ 0,00</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[10px] font-bold text-emerald-700 uppercase">Prêmio / Cota</div>
+            <div class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5" id="bg-prize-per-cota">R$ 0,00</div>
+          </div>
+        </div>
+
+        <!-- Lista de Participantes -->
+        <div id="participants-list" class="space-y-2"></div>
+
+        <!-- Botão Prestação de Contas -->
+        <div class="flex justify-end pt-1">
+          <button onclick="copyBolaoReportWhatsApp()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition">
+            <span>📲</span>
+            <span>Copiar Prestação de Contas do Bolão (WhatsApp)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 4: Resumo Geral -->
     <section id="summary-section" class="hidden space-y-3">
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-center">
@@ -151,8 +238,9 @@
           <div class="text-lg font-extrabold text-blue-600 mt-0.5" id="stat-quadra">0</div>
         </div>
         <div class="col-span-2 sm:col-span-1 bg-emerald-600 text-white p-3 rounded-xl text-center shadow-sm">
-          <div class="text-[11px] font-semibold text-emerald-100 uppercase">Prêmio Estimado</div>
+          <div class="text-[11px] font-semibold text-emerald-100 uppercase">Prêmio Total</div>
           <div class="text-base font-extrabold mt-0.5 truncate" id="stat-total-prize">R$ 0,00</div>
+          <div id="stat-my-prize-sub" class="hidden text-[10px] font-semibold text-emerald-100 mt-0.5 truncate"></div>
         </div>
       </div>
 
@@ -205,23 +293,53 @@
     </div>
   </div>
 
-  <!-- Modal de Edição Manual de Bilhete -->
+  <!-- Modal de Edição Manual de Bilhete (com suporte a Bolão / Cotas) -->
   <div id="edit-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-slate-900 text-base">Editar Dezenas do Bilhete</h3>
+        <h3 class="font-bold text-slate-900 text-base">Editar Bilhete & Cotas</h3>
         <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
       </div>
+
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Concurso do Bilhete</label>
         <input type="number" id="edit-concurso" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
       </div>
+
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Jogos (1 jogo por linha, dezenas separadas por espaço)</label>
         <textarea id="edit-games-text" rows="5" placeholder="04 12 23 38 45 59&#10;07 15 21 33 49 60"
           class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500"></textarea>
       </div>
-      <div class="flex justify-end gap-2">
+
+      <!-- Configuração de Bolão do Bilhete -->
+      <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="edit-is-bolao" onchange="toggleEditBolaoFields(this.checked)"
+            class="w-4 h-4 text-indigo-600 rounded border-slate-300" />
+          <span class="text-xs font-bold text-indigo-950">👥 Este bilhete é um Bolão (dividido em cotas)</span>
+        </label>
+
+        <div id="edit-bolao-fields" class="hidden grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total de Cotas</label>
+            <input type="number" id="edit-total-cotas" min="2" value="10"
+              class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Minhas Cotas</label>
+            <input type="number" id="edit-minhas-cotas" min="1" value="1"
+              class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Valor Cota (R$)</label>
+            <input type="number" id="edit-valor-cota" step="0.01" placeholder="15.00"
+              class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
         <button onclick="closeEditModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
         <button onclick="saveEditedTicket()" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Salvar Alterações</button>
       </div>
@@ -238,14 +356,20 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
 
   <script>
-    const STORAGE_KEY = 'megasena_ia_state_v1';
+    const STORAGE_KEY = 'megasena_ia_state_v2';
     const SETTINGS_KEY = 'megasena_ia_settings_v1';
 
     let state = {
       officialNumbers: ['', '', '', '', '', ''],
       concurso: '',
       prizes: { quadra: '', quina: '', sena: '' },
-      tickets: []
+      tickets: [],
+      bolaoGroup: {
+        enabled: false,
+        nome: '',
+        valorCota: '',
+        participants: []
+      }
     };
 
     let settings = {
@@ -255,13 +379,31 @@
 
     let editingTicketId = null;
 
+    function formatBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function init() {
       try {
         const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
         if (savedSettings) settings = { ...settings, ...savedSettings };
 
-        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (savedState) state = { ...state, ...savedState };
+        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(localStorage.getItem('megasena_ia_state_v1'));
+        if (savedState) {
+          state = {
+            ...state,
+            ...savedState,
+            bolaoGroup: { ...state.bolaoGroup, ...(savedState.bolaoGroup || {}) }
+          };
+        }
       } catch (e) { console.warn('Erro ao ler storage:', e); }
 
       const ballInputs = document.querySelectorAll('.official-ball');
@@ -277,6 +419,24 @@
 
       ['input-concurso', 'prize-quadra', 'prize-quina', 'prize-sena'].forEach(id => {
         document.getElementById(id).addEventListener('input', syncMetaInputs);
+      });
+
+      // Inicializa campos do Bolão em Grupo
+      document.getElementById('toggle-bolao-group').checked = !!state.bolaoGroup.enabled;
+      document.getElementById('bolao-name').value = state.bolaoGroup.nome || '';
+      document.getElementById('bolao-quota-price').value = state.bolaoGroup.valorCota || '';
+      if (state.bolaoGroup.enabled) {
+        document.getElementById('bolao-group-panel').classList.remove('hidden');
+      }
+
+      document.getElementById('bolao-name').addEventListener('input', (e) => {
+        state.bolaoGroup.nome = e.target.value;
+        saveState();
+      });
+      document.getElementById('bolao-quota-price').addEventListener('input', (e) => {
+        state.bolaoGroup.valorCota = e.target.value;
+        saveState();
+        renderAll();
       });
 
       updateApiBadge();
@@ -429,14 +589,17 @@
     }
 
     async function extractTicketWithAI(base64, mimeType) {
-      const prompt = `Você é um leitor especialista em bilhetes físicos da Mega-Sena (Loterias Caixa, Brasil).
+      const prompt = `Você é um leitor especialista em bilhetes físicos da Mega-Sena (Loterias Caixa, Brasil), incluindo recibos de BOLÃO CAIXA.
 Analise a foto deste recibo/comprovante de aposta e extraia:
 1. "concurso": número inteiro do concurso (ou null se ilegível).
 2. "data_sorteio": data do sorteio no formato DD/MM/AAAA (ou null).
 3. "jogos": lista de apostas encontradas no bilhete. Cada aposta é uma lista de números inteiros entre 1 e 60, ordenados em ordem crescente (cada jogo tem entre 6 e 20 dezenas). Ignore números de controle, código de barras, horário ou terminal.
+4. "is_bolao": true se o comprovante mencionar "BOLÃO", "BOLÃO CAIXA" ou quantidade de cotas; caso contrário false.
+5. "total_cotas": número inteiro total de cotas do bolão impresso no bilhete (ex: se estiver "10 COTAS", retorne 10; se não for bolão, retorne 1).
+6. "valor_cota": valor numérico em reais de cada cota se impresso no recibo (ex: 15.50), ou null.
 
 Retorne EXCLUSIVAMENTE um JSON válido no formato:
-{"concurso": 2950, "data_sorteio": "10/12/2026", "jogos": [[4, 12, 23, 38, 45, 59]]}`;
+{"concurso": 2950, "data_sorteio": "10/12/2026", "jogos": [[4, 12, 23, 38, 45, 59]], "is_bolao": true, "total_cotas": 10, "valor_cota": 15.00}`;
 
       if (settings.apiKey && settings.apiKey.trim()) {
         const model = (settings.model || 'gemini-2.5-flash').trim();
@@ -508,13 +671,20 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
             .map(g => [...new Set(g.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 60))].sort((a, b) => a - b))
             .filter(g => g.length >= 6);
 
+          const detectedCotas = parseInt(extracted.total_cotas, 10);
+          const isBolao = Boolean(extracted.is_bolao) || (detectedCotas > 1);
+
           state.tickets.unshift({
             id: Date.now() + Math.random(),
             concurso: extracted.concurso || '',
             dataSorteio: extracted.data_sorteio || '',
             games: cleanGames.length ? cleanGames : [[1, 2, 3, 4, 5, 6]],
             previewUrl: compressed.previewUrl,
-            warning: cleanGames.length === 0 ? 'Não foi possível ler os números claramente. Clique em Editar.' : ''
+            warning: cleanGames.length === 0 ? 'Não foi possível ler os números claramente. Clique em Editar.' : '',
+            isBolao: isBolao,
+            totalCotas: isBolao && detectedCotas > 1 ? detectedCotas : 1,
+            minhasCotas: 1,
+            valorCota: extracted.valor_cota || ''
           });
         } catch (err) {
           showToast(err.message || 'Erro ao ler imagem.');
@@ -526,10 +696,144 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       renderAll();
     }
 
+    // --- Funções do Gerenciador de Bolão em Grupo ---
+    function toggleBolaoGroup(enabled) {
+      state.bolaoGroup.enabled = enabled;
+      const panel = document.getElementById('bolao-group-panel');
+      if (enabled) panel.classList.remove('hidden');
+      else panel.classList.add('hidden');
+      saveState();
+      renderAll();
+    }
+
+    function addParticipant() {
+      const nameInput = document.getElementById('new-part-name');
+      const cotasInput = document.getElementById('new-part-cotas');
+      const name = nameInput.value.trim();
+      const cotas = Math.max(1, parseInt(cotasInput.value, 10) || 1);
+
+      if (!name) {
+        showToast('Digite o nome do participante.');
+        nameInput.focus();
+        return;
+      }
+
+      state.bolaoGroup.participants.push({
+        id: Date.now() + Math.random(),
+        name,
+        cotas,
+        paid: true
+      });
+
+      nameInput.value = '';
+      cotasInput.value = '1';
+      saveState();
+      renderAll();
+    }
+
+    function updateParticipantCotas(id, delta) {
+      const p = state.bolaoGroup.participants.find(item => item.id === id);
+      if (!p) return;
+      p.cotas = Math.max(1, (p.cotas || 1) + delta);
+      saveState();
+      renderAll();
+    }
+
+    function toggleParticipantPaid(id) {
+      const p = state.bolaoGroup.participants.find(item => item.id === id);
+      if (!p) return;
+      p.paid = !p.paid;
+      saveState();
+      renderAll();
+    }
+
+    function removeParticipant(id) {
+      state.bolaoGroup.participants = state.bolaoGroup.participants.filter(item => item.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderBolaoGroup(totalGrossPrize) {
+      if (!state.bolaoGroup.enabled) return;
+
+      const participants = state.bolaoGroup.participants || [];
+      const totalCotas = participants.reduce((acc, p) => acc + (p.cotas || 1), 0);
+      const quotaPrice = parseFloat(state.bolaoGroup.valorCota) || 0;
+      const paidCotas = participants.filter(p => p.paid).reduce((acc, p) => acc + (p.cotas || 1), 0);
+      const collectedAmount = paidCotas * quotaPrice;
+      const expectedAmount = totalCotas * quotaPrice;
+      const prizePerCota = totalCotas > 0 ? totalGrossPrize / totalCotas : 0;
+
+      document.getElementById('bg-total-cotas').textContent = totalCotas;
+      document.getElementById('bg-collected').textContent = quotaPrice > 0
+        ? `${formatBRL(collectedAmount)} / ${formatBRL(expectedAmount)}`
+        : `${paidCotas}/${totalCotas} pagas`;
+      document.getElementById('bg-prize-per-cota').textContent = formatBRL(prizePerCota);
+
+      const listEl = document.getElementById('participants-list');
+      if (participants.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Nenhum participante adicionado ainda.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = participants.map(p => {
+        const partPrize = prizePerCota * p.cotas;
+        const partCost = quotaPrice * p.cotas;
+        const pct = totalCotas > 0 ? ((p.cotas / totalCotas) * 100).toFixed(1) : '0';
+
+        return `
+          <div class="p-3 rounded-xl border ${p.paid ? 'bg-white border-slate-200' : 'bg-amber-50/50 border-amber-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center justify-between sm:justify-start gap-3">
+              <div>
+                <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                  <span>${escapeHtml(p.name)}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${pct}%</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  ${quotaPrice > 0 ? `Cota: <strong>${formatBRL(partCost)}</strong> • ` : ''}
+                  Prêmio a receber: <strong class="text-emerald-700">${formatBRL(partPrize)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <div class="flex items-center bg-slate-100 rounded-lg p-0.5">
+                <button onclick="updateParticipantCotas(${p.id}, -1)" class="w-6 h-6 text-xs font-bold text-slate-600 hover:bg-white rounded-md">-</button>
+                <span class="px-2 text-xs font-extrabold text-slate-800">${p.cotas} cota${p.cotas > 1 ? 's' : ''}</span>
+                <button onclick="updateParticipantCotas(${p.id}, 1)" class="w-6 h-6 text-xs font-bold text-slate-600 hover:bg-white rounded-md">+</button>
+              </div>
+
+              <button onclick="toggleParticipantPaid(${p.id})"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                  p.paid
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                    : 'bg-amber-200 text-amber-900 hover:bg-amber-300'
+                }">
+                ${p.paid ? '✅ Pago' : '⏳ Pendente'}
+              </button>
+
+              <button onclick="removeParticipant(${p.id})" class="px-2 py-1 text-xs font-bold text-red-400 hover:text-red-600">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     function renderAll() {
       const officialSet = getValidOfficialSet();
       const summarySection = document.getElementById('summary-section');
       const listEl = document.getElementById('tickets-list');
+
+      let totalGames = 0;
+      let countSena = 0;
+      let countQuina = 0;
+      let countQuadra = 0;
+      let totalGrossPrize = 0;
+      let totalMyPrize = 0;
+      let hasBolaoTicket = false;
+
+      const vQuadra = parseFloat(state.prizes.quadra) || 0;
+      const vQuina = parseFloat(state.prizes.quina) || 0;
+      const vSena = parseFloat(state.prizes.sena) || 0;
 
       if (state.tickets.length === 0) {
         summarySection.classList.add('hidden');
@@ -537,33 +841,25 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
           <div class="text-center py-10 px-4 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400">
             <div class="text-3xl mb-2">🎟️</div>
             <p class="text-sm font-semibold text-slate-600">Nenhum bilhete adicionado ainda</p>
-            <p class="text-xs mt-1">Tire foto de cada bilhete da Mega-Sena para conferir automaticamente.</p>
+            <p class="text-xs mt-1">Tire foto de apostas individuais ou recibos de Bolão Caixa.</p>
           </div>`;
+        renderBolaoGroup(0);
         return;
       }
 
       summarySection.classList.remove('hidden');
 
-      let totalGames = 0;
-      let countSena = 0;
-      let countQuina = 0;
-      let countQuadra = 0;
-      let totalPrize = 0;
-
-      const vQuadra = parseFloat(state.prizes.quadra) || 0;
-      const vQuina = parseFloat(state.prizes.quina) || 0;
-      const vSena = parseFloat(state.prizes.sena) || 0;
-
       listEl.innerHTML = state.tickets.map((ticket, tIdx) => {
         const diffConcurso = state.concurso && ticket.concurso && String(state.concurso) !== String(ticket.concurso);
+        let ticketGrossPrize = 0;
 
         const gamesHtml = ticket.games.map((game, gIdx) => {
           totalGames++;
           const hits = game.filter(n => officialSet.has(n)).length;
 
-          if (hits === 6) { countSena++; totalPrize += vSena; }
-          else if (hits === 5) { countQuina++; totalPrize += vQuina; }
-          else if (hits === 4) { countQuadra++; totalPrize += vQuadra; }
+          if (hits === 6) { countSena++; ticketGrossPrize += vSena; }
+          else if (hits === 5) { countQuina++; ticketGrossPrize += vQuina; }
+          else if (hits === 4) { countQuadra++; ticketGrossPrize += vQuadra; }
 
           let badge = `<span class="text-[11px] font-semibold text-slate-400">${hits} acerto${hits === 1 ? '' : 's'}</span>`;
           let rowBg = 'bg-slate-50/70 border-slate-200/70';
@@ -600,15 +896,45 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
             </div>`;
         }).join('');
 
+        totalGrossPrize += ticketGrossPrize;
+
+        const isBolaoTicket = ticket.isBolao && (ticket.totalCotas || 1) > 1;
+        let myShareForTicket = ticketGrossPrize;
+        let bolaoFooterHtml = '';
+
+        if (isBolaoTicket) {
+          hasBolaoTicket = true;
+          const totalCotas = Math.max(2, parseInt(ticket.totalCotas, 10) || 2);
+          const minhasCotas = Math.min(totalCotas, Math.max(1, parseInt(ticket.minhasCotas, 10) || 1));
+          const prizePerCota = ticketGrossPrize / totalCotas;
+          myShareForTicket = prizePerCota * minhasCotas;
+
+          bolaoFooterHtml = `
+            <div class="px-4 py-2.5 bg-indigo-50/80 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 text-indigo-950 font-semibold">
+                <span>👥 Bolão (${totalCotas} cotas)</span>
+                <span class="text-indigo-400">•</span>
+                <span>Suas cotas: <strong>${minhasCotas}</strong></span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-slate-600">Por cota: <strong>${formatBRL(prizePerCota)}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">Sua parte: ${formatBRL(myShareForTicket)}</span>
+              </div>
+            </div>`;
+        }
+
+        totalMyPrize += myShareForTicket;
+
         return `
           <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between gap-2">
               <div class="flex items-center gap-3">
                 ${ticket.previewUrl ? `<img src="${ticket.previewUrl}" onclick="openImageModal('${ticket.previewUrl}')" alt="Miniatura" class="w-10 h-10 rounded-lg object-cover border border-slate-300 cursor-zoom-in" />` : ''}
                 <div>
-                  <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                  <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5 flex-wrap">
                     <span>Bilhete #${state.tickets.length - tIdx}</span>
-                    ${ticket.concurso ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Conc. ${ticket.concurso}</span>` : ''}
+                    ${ticket.concurso ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Conc. ${ticket.concurso}</span>` : ''}
+                    ${isBolaoTicket ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">👥 Bolão ${ticket.totalCotas}c</span>` : ''}
                   </div>
                   ${ticket.dataSorteio ? `<p class="text-[11px] text-slate-500">Sorteio: ${ticket.dataSorteio}</p>` : ''}
                 </div>
@@ -630,6 +956,7 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
               </div>` : ''}
 
             <div class="p-3.5 space-y-2">${gamesHtml}</div>
+            ${bolaoFooterHtml}
           </article>`;
       }).join('');
 
@@ -638,7 +965,17 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       document.getElementById('stat-sena').textContent = countSena;
       document.getElementById('stat-quina').textContent = countQuina;
       document.getElementById('stat-quadra').textContent = countQuadra;
-      document.getElementById('stat-total-prize').textContent = totalPrize.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      document.getElementById('stat-total-prize').textContent = formatBRL(totalGrossPrize);
+
+      const myPrizeSub = document.getElementById('stat-my-prize-sub');
+      if (hasBolaoTicket && totalMyPrize !== totalGrossPrize) {
+        myPrizeSub.textContent = `Sua parte: ${formatBRL(totalMyPrize)}`;
+        myPrizeSub.classList.remove('hidden');
+      } else {
+        myPrizeSub.classList.add('hidden');
+      }
+
+      renderBolaoGroup(totalGrossPrize);
     }
 
     function deleteTicket(id) {
@@ -654,6 +991,13 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       renderAll();
     }
 
+    // Edição manual (inclui cotas de Bolão)
+    function toggleEditBolaoFields(show) {
+      const box = document.getElementById('edit-bolao-fields');
+      if (show) box.classList.remove('hidden');
+      else box.classList.add('hidden');
+    }
+
     function openEditModal(id) {
       const ticket = state.tickets.find(t => t.id === id);
       if (!ticket) return;
@@ -662,6 +1006,14 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
       document.getElementById('edit-games-text').value = ticket.games
         .map(g => g.map(n => String(n).padStart(2, '0')).join(' '))
         .join('\n');
+
+      const isBolao = Boolean(ticket.isBolao && (ticket.totalCotas || 1) > 1);
+      document.getElementById('edit-is-bolao').checked = isBolao;
+      document.getElementById('edit-total-cotas').value = isBolao ? ticket.totalCotas : 10;
+      document.getElementById('edit-minhas-cotas').value = ticket.minhasCotas || 1;
+      document.getElementById('edit-valor-cota').value = ticket.valorCota || '';
+      toggleEditBolaoFields(isBolao);
+
       const modal = document.getElementById('edit-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -686,8 +1038,18 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
         alert('Insira pelo menos 1 jogo válido com 6 a 20 dezenas (de 01 a 60).');
         return;
       }
+
+      const isBolao = document.getElementById('edit-is-bolao').checked;
+      const totalCotas = Math.max(2, parseInt(document.getElementById('edit-total-cotas').value, 10) || 2);
+      const minhasCotas = Math.min(totalCotas, Math.max(1, parseInt(document.getElementById('edit-minhas-cotas').value, 10) || 1));
+
       ticket.games = parsedGames;
+      ticket.isBolao = isBolao;
+      ticket.totalCotas = isBolao ? totalCotas : 1;
+      ticket.minhasCotas = isBolao ? minhasCotas : 1;
+      ticket.valorCota = document.getElementById('edit-valor-cota').value;
       ticket.warning = '';
+
       saveState();
       renderAll();
       closeEditModal();
@@ -735,8 +1097,57 @@ Retorne EXCLUSIVAMENTE um JSON válido no formato:
         `🎱 Resultado: ${official || 'Não informado'}\n` +
         `🎟️ Bilhetes: ${document.getElementById('stat-tickets').textContent} | Jogos: ${document.getElementById('stat-games').textContent}\n` +
         `🏆 Sena: ${document.getElementById('stat-sena').textContent} | Quina: ${document.getElementById('stat-quina').textContent} | Quadra: ${document.getElementById('stat-quadra').textContent}\n` +
-        `💰 Prêmio Estimado: ${document.getElementById('stat-total-prize').textContent}`;
+        `💰 Prêmio Total: ${document.getElementById('stat-total-prize').textContent}`;
       navigator.clipboard.writeText(text).then(() => showToast('Resumo copiado para colar no WhatsApp!'));
+    }
+
+    function copyBolaoReportWhatsApp() {
+      const participants = state.bolaoGroup.participants || [];
+      if (!participants.length) {
+        showToast('Adicione pelo menos 1 participante no bolão.');
+        return;
+      }
+
+      const official = [...getValidOfficialSet()].sort((a, b) => a - b).map(n => String(n).padStart(2, '0')).join(' - ');
+      const bolaoTitle = state.bolaoGroup.nome.trim() || 'Bolão Mega-Sena';
+      const totalCotas = participants.reduce((acc, p) => acc + (p.cotas || 1), 0);
+
+      // Recalcula prêmio bruto total
+      const officialSet = getValidOfficialSet();
+      const vQuadra = parseFloat(state.prizes.quadra) || 0;
+      const vQuina = parseFloat(state.prizes.quina) || 0;
+      const vSena = parseFloat(state.prizes.sena) || 0;
+      let totalGrossPrize = 0;
+      let totalGames = 0;
+
+      state.tickets.forEach(t => {
+        t.games.forEach(g => {
+          totalGames++;
+          const hits = g.filter(n => officialSet.has(n)).length;
+          if (hits === 6) totalGrossPrize += vSena;
+          else if (hits === 5) totalGrossPrize += vQuina;
+          else if (hits === 4) totalGrossPrize += vQuadra;
+        });
+      });
+
+      const prizePerCota = totalCotas > 0 ? totalGrossPrize / totalCotas : 0;
+
+      const lines = participants.map(p => {
+        const share = prizePerCota * p.cotas;
+        const status = p.paid ? '✅' : '⏳';
+        return `${status} *${p.name}* (${p.cotas} cota${p.cotas > 1 ? 's' : ''}) → *${formatBRL(share)}*`;
+      }).join('\n');
+
+      const report =
+        `👥 *${bolaoTitle}* ${state.concurso ? `(Conc. ${state.concurso})` : ''}\n` +
+        `🎱 Dezenas: ${official || 'Aguardando sorteio'}\n` +
+        `🎟️ Bilhetes: ${state.tickets.length} | Jogos: ${totalGames} | Cotas: ${totalCotas}\n` +
+        `🏆 Sena: ${document.getElementById('stat-sena').textContent} | Quina: ${document.getElementById('stat-quina').textContent} | Quadra: ${document.getElementById('stat-quadra').textContent}\n` +
+        `💰 *Prêmio Total:* ${formatBRL(totalGrossPrize)}\n` +
+        `💵 *Valor por Cota:* ${formatBRL(prizePerCota)}\n\n` +
+        `*Divisão por Participante:*\n${lines}`;
+
+      navigator.clipboard.writeText(report).then(() => showToast('Prestação de contas do bolão copiada!'));
     }
 
     init();
