@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0066b3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Conferidor Mega-Sena IA</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f3f5f8; -webkit-tap-highlight-color: transparent; }
+    .caixa-gradient { background: linear-gradient(135deg, #005ca9 0%, #0077c8 55%, #198c53 100%); }
+    .ball-input::-webkit-inner-spin-button,
+    .ball-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .ball-input { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Cabeçalho -->
+  <header class="caixa-gradient text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center font-extrabold text-lg border border-white/30">
+          🍀
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Conferidor Mega-Sena</h1>
+          <p class="text-[11px] text-white/80">Leitura automática de bilhetes por IA</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-settings" onclick="openSettings()" title="Configurar API Key"
+          class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold flex items-center gap-1.5 transition">
+          <span>⚙️</span>
+          <span id="api-status-badge" class="hidden sm:inline">API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Seção 1: Resultado Oficial -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="font-bold text-slate-900 text-base">1. Resultado Oficial</h2>
+          <p class="text-xs text-slate-500">Digite as 6 dezenas ou busque o último sorteio</p>
+        </div>
+        <button id="btn-fetch-latest" onclick="fetchLatestResult()"
+          class="text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+          <span id="fetch-spinner">🔄</span> Buscar Último Sorteio
+        </button>
+      </div>
+
+      <!-- Bolas do Sorteio -->
+      <div class="grid grid-cols-6 gap-2 sm:gap-3 my-4 max-w-md mx-auto">
+        <input type="number" min="1" max="60" placeholder="01" data-idx="0"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+        <input type="number" min="1" max="60" placeholder="02" data-idx="1"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+        <input type="number" min="1" max="60" placeholder="03" data-idx="2"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+        <input type="number" min="1" max="60" placeholder="04" data-idx="3"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+        <input type="number" min="1" max="60" placeholder="05" data-idx="4"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+        <input type="number" min="1" max="60" placeholder="06" data-idx="5"
+          class="ball-input official-ball aspect-square w-full rounded-full text-center font-extrabold text-lg sm:text-xl border-2 border-emerald-500 bg-emerald-50/50 text-emerald-950 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:bg-white transition" />
+      </div>
+
+      <!-- Concurso e Rateio Opcional -->
+      <details class="group mt-2">
+        <summary class="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer select-none flex items-center gap-1">
+          <span>▸ Concurso e valores de premiação (opcional)</span>
+        </summary>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nº Concurso</label>
+            <input type="number" id="input-concurso" placeholder="Ex: 2950"
+              class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quadra (R$)</label>
+            <input type="number" id="prize-quadra" step="0.01" placeholder="1000.00"
+              class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quina (R$)</label>
+            <input type="number" id="prize-quina" step="0.01" placeholder="45000.00"
+              class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sena (R$)</label>
+            <input type="number" id="prize-sena" step="0.01" placeholder="50000000"
+              class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Seção 2: Captura de Bilhetes -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <h2 class="font-bold text-slate-900 text-base mb-1">2. Fotografar ou Enviar Bilhetes</h2>
+      <p class="text-xs text-slate-500 mb-4">Tire foto de cada recibo da lotérica ou selecione várias imagens da galeria.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Câmera Traseira Direta -->
+        <label class="cursor-pointer flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-[#0066b3] hover:bg-[#005291] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+          <span class="text-lg">📷</span>
+          <span>Tirar Foto do Bilhete</span>
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files)" />
+        </label>
+
+        <!-- Galeria Múltipla -->
+        <label class="cursor-pointer flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.99] text-slate-800 font-bold text-sm border border-slate-200 transition">
+          <span class="text-lg">🖼️</span>
+          <span>Escolher da Galeria</span>
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)" />
+        </label>
+      </div>
+
+      <!-- Barra de Progresso de Processamento -->
+      <div id="processing-banner" class="hidden mt-4 p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center gap-3">
+        <div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+        <div class="text-xs text-blue-900 font-medium" id="processing-text">Analisando bilhete com IA...</div>
+      </div>
+    </section>
+
+    <!-- Seção 3: Resumo Geral -->
+    <section id="summary-section" class="hidden space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-center">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase">Bilhetes / Jogos</div>
+          <div class="text-lg font-extrabold text-slate-800 mt-0.5"><span id="stat-tickets">0</span> / <span id="stat-games">0</span></div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-center">
+          <div class="text-[11px] font-semibold text-amber-600 uppercase">Sena (6)</div>
+          <div class="text-lg font-extrabold text-amber-600 mt-0.5" id="stat-sena">0</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-center">
+          <div class="text-[11px] font-semibold text-emerald-600 uppercase">Quina (5)</div>
+          <div class="text-lg font-extrabold text-emerald-600 mt-0.5" id="stat-quina">0</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-center">
+          <div class="text-[11px] font-semibold text-blue-600 uppercase">Quadra (4)</div>
+          <div class="text-lg font-extrabold text-blue-600 mt-0.5" id="stat-quadra">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-emerald-600 text-white p-3 rounded-xl text-center shadow-sm">
+          <div class="text-[11px] font-semibold text-emerald-100 uppercase">Prêmio Estimado</div>
+          <div class="text-base font-extrabold mt-0.5 truncate" id="stat-total-prize">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <h3 class="font-bold text-slate-800 text-sm">Bilhetes Conferidos</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="copySummaryWhatsApp()"
+            class="text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg transition">
+            📋 Copiar Resumo
+          </button>
+          <button onclick="clearAllTickets()"
+            class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg transition">
+            🗑️ Limpar Tudo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista de Bilhetes -->
+    <section id="tickets-list" class="space-y-4"></section>
+
+  </main>
+
+  <!-- Modal de Configurações (API Key para GitHub Pages / Uso Direto) -->
+  <div id="settings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Configuração da IA (Gemini)</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Se você hospedou na <strong>Vercel</strong> com a variável <code class="bg-slate-100 px-1 rounded">GEMINI_API_KEY</code>, deixe o campo abaixo em branco.
+        Se estiver usando no <strong>GitHub Pages</strong>, cole sua chave gratuita do
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="text-blue-600 underline font-semibold">Google AI Studio</a>:
+      </p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key (salva apenas neste navegador)</label>
+        <input type="password" id="cfg-api-key" placeholder="AIzaSy..."
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Modelo Gemini</label>
+        <input type="text" id="cfg-model" value="gemini-2.5-flash"
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+        <button onclick="saveSettings()" class="px-4 py-2 text-xs font-bold bg-[#0066b3] text-white rounded-xl hover:bg-[#005291]">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Edição Manual de Bilhete -->
+  <div id="edit-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Editar Dezenas do Bilhete</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Concurso do Bilhete</label>
+        <input type="number" id="edit-concurso" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Jogos (1 jogo por linha, dezenas separadas por espaço)</label>
+        <textarea id="edit-games-text" rows="5" placeholder="04 12 23 38 45 59&#10;07 15 21 33 49 60"
+          class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeEditModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+        <button onclick="saveEditedTicket()" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Zoom da Foto -->
+  <div id="image-modal" onclick="this.classList.add('hidden'); this.classList.remove('flex')"
+    class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4 cursor-zoom-out">
+    <img id="modal-preview-img" src="" alt="Bilhete ampliado" class="max-h-[90vh] max-w-full rounded-xl shadow-2xl" />
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'megasena_ia_state_v1';
+    const SETTINGS_KEY = 'megasena_ia_settings_v1';
+
+    let state = {
+      officialNumbers: ['', '', '', '', '', ''],
+      concurso: '',
+      prizes: { quadra: '', quina: '', sena: '' },
+      tickets: []
+    };
+
+    let settings = {
+      apiKey: '',
+      model: 'gemini-2.5-flash'
+    };
+
+    let editingTicketId = null;
+
+    function init() {
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (savedSettings) settings = { ...settings, ...savedSettings };
+
+        const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (savedState) state = { ...state, ...savedState };
+      } catch (e) { console.warn('Erro ao ler storage:', e); }
+
+      const ballInputs = document.querySelectorAll('.official-ball');
+      ballInputs.forEach((input, idx) => {
+        input.value = state.officialNumbers[idx] || '';
+        input.addEventListener('input', (e) => handleBallInput(e, idx));
+      });
+
+      document.getElementById('input-concurso').value = state.concurso || '';
+      document.getElementById('prize-quadra').value = state.prizes.quadra || '';
+      document.getElementById('prize-quina').value = state.prizes.quina || '';
+      document.getElementById('prize-sena').value = state.prizes.sena || '';
+
+      ['input-concurso', 'prize-quadra', 'prize-quina', 'prize-sena'].forEach(id => {
+        document.getElementById(id).addEventListener('input', syncMetaInputs);
+      });
+
+      updateApiBadge();
+      renderAll();
+    }
+
+    function saveState() {
+      try {
+        const lightweightTickets = state.tickets.map(t => ({
+          ...t,
+          previewUrl: t.previewUrl?.startsWith('data:') && t.previewUrl.length > 120000 ? null : t.previewUrl
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, tickets: lightweightTickets }));
+      } catch (e) {
+        console.warn('Storage cheio:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 3000);
+    }
+
+    function handleBallInput(e, idx) {
+      let val = e.target.value.replace(/\D/g, '');
+      if (val.length > 2) val = val.slice(0, 2);
+      const num = parseInt(val, 10);
+      if (num > 60) val = '60';
+      if (val === '00') val = '01';
+      e.target.value = val;
+
+      state.officialNumbers[idx] = val;
+      saveState();
+      renderAll();
+
+      if (val.length === 2 && idx < 5) {
+        document.querySelectorAll('.official-ball')[idx + 1].focus();
+      }
+    }
+
+    function syncMetaInputs() {
+      state.concurso = document.getElementById('input-concurso').value.trim();
+      state.prizes.quadra = document.getElementById('prize-quadra').value;
+      state.prizes.quina = document.getElementById('prize-quina').value;
+      state.prizes.sena = document.getElementById('prize-sena').value;
+      saveState();
+      renderAll();
+    }
+
+    function getValidOfficialSet() {
+      const nums = state.officialNumbers
+        .map(v => parseInt(v, 10))
+        .filter(n => !isNaN(n) && n >= 1 && n <= 60);
+      return new Set(nums);
+    }
+
+    async function fetchLatestResult() {
+      const spinner = document.getElementById('fetch-spinner');
+      spinner.classList.add('animate-spin');
+      try {
+        let data = null;
+        try {
+          const res = await fetch('https://api.guidi.dev.br/loteria/megasena/ultimo');
+          if (res.ok) data = await res.json();
+        } catch (_) {}
+
+        if (!data || !data.listaDezenas) {
+          const res2 = await fetch('https://loteriascaixa-api.herokuapp.com/api/megasena/latest');
+          if (res2.ok) {
+            const d2 = await res2.json();
+            data = {
+              numero: d2.concurso,
+              listaDezenas: d2.dezenas,
+              listaRateioPremio: d2.premiacoes?.map(p => ({ faixa: p.faixa, valorPremio: p.valorPremio }))
+            };
+          }
+        }
+
+        if (!data || !data.listaDezenas) throw new Error('Indisponível');
+
+        const balls = document.querySelectorAll('.official-ball');
+        data.listaDezenas.slice(0, 6).forEach((dez, i) => {
+          const formatted = String(dez).padStart(2, '0');
+          balls[i].value = formatted;
+          state.officialNumbers[i] = formatted;
+        });
+
+        if (data.numero) {
+          state.concurso = String(data.numero);
+          document.getElementById('input-concurso').value = state.concurso;
+        }
+
+        if (Array.isArray(data.listaRateioPremio)) {
+          data.listaRateioPremio.forEach(r => {
+            if (r.faixa === 1 && r.valorPremio) state.prizes.sena = r.valorPremio;
+            if (r.faixa === 2 && r.valorPremio) state.prizes.quina = r.valorPremio;
+            if (r.faixa === 3 && r.valorPremio) state.prizes.quadra = r.valorPremio;
+          });
+          document.getElementById('prize-sena').value = state.prizes.sena || '';
+          document.getElementById('prize-quina').value = state.prizes.quina || '';
+          document.getElementById('prize-quadra').value = state.prizes.quadra || '';
+        }
+
+        saveState();
+        renderAll();
+        showToast(`Concurso ${state.concurso || 'oficial'} carregado!`);
+      } catch (err) {
+        showToast('Não foi possível buscar online. Digite os 6 números manualmente.');
+      } finally {
+        spinner.classList.remove('animate-spin');
+      }
+    }
+
+    function compressImage(file, maxDim = 1400, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/jpeg',
+              previewUrl: dataUrl
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function extractTicketWithAI(base64, mimeType) {
+      const prompt = `Você é um leitor especialista em bilhetes físicos da Mega-Sena (Loterias Caixa, Brasil).
+Analise a foto deste recibo/comprovante de aposta e extraia:
+1. "concurso": número inteiro do concurso (ou null se ilegível).
+2. "data_sorteio": data do sorteio no formato DD/MM/AAAA (ou null).
+3. "jogos": lista de apostas encontradas no bilhete. Cada aposta é uma lista de números inteiros entre 1 e 60, ordenados em ordem crescente (cada jogo tem entre 6 e 20 dezenas). Ignore números de controle, código de barras, horário ou terminal.
+
+Retorne EXCLUSIVAMENTE um JSON válido no formato:
+{"concurso": 2950, "data_sorteio": "10/12/2026", "jogos": [[4, 12, 23, 38, 45, 59]]}`;
+
+      if (settings.apiKey && settings.apiKey.trim()) {
+        const model = (settings.model || 'gemini-2.5-flash').trim();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': settings.apiKey.trim()
+          },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64 } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `Erro Gemini (${response.status})`);
+        }
+
+        const data = await response.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        return JSON.parse(rawText);
+      }
+
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base64, mimeType, prompt })
+      });
+
+      if (res.status === 404 || res.status === 501) {
+        openSettings();
+        throw new Error('Configure sua chave gratuita do Gemini (ícone ⚙️) para ler bilhetes neste servidor.');
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.needsApiKey) openSettings();
+        throw new Error(data.error || 'Falha ao processar bilhete no servidor.');
+      }
+      return data;
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const banner = document.getElementById('processing-banner');
+      const text = document.getElementById('processing-text');
+      banner.classList.remove('hidden');
+
+      for (let i = 0; i < files.length; i++) {
+        text.textContent = `Analisando bilhete ${i + 1} de ${files.length}...`;
+        try {
+          const compressed = await compressImage(files[i]);
+          const extracted = await extractTicketWithAI(compressed.base64, compressed.mimeType);
+
+          const cleanGames = (extracted.jogos || [])
+            .map(g => [...new Set(g.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 60))].sort((a, b) => a - b))
+            .filter(g => g.length >= 6);
+
+          state.tickets.unshift({
+            id: Date.now() + Math.random(),
+            concurso: extracted.concurso || '',
+            dataSorteio: extracted.data_sorteio || '',
+            games: cleanGames.length ? cleanGames : [[1, 2, 3, 4, 5, 6]],
+            previewUrl: compressed.previewUrl,
+            warning: cleanGames.length === 0 ? 'Não foi possível ler os números claramente. Clique em Editar.' : ''
+          });
+        } catch (err) {
+          showToast(err.message || 'Erro ao ler imagem.');
+        }
+      }
+
+      banner.classList.add('hidden');
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      const officialSet = getValidOfficialSet();
+      const summarySection = document.getElementById('summary-section');
+      const listEl = document.getElementById('tickets-list');
+
+      if (state.tickets.length === 0) {
+        summarySection.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400">
+            <div class="text-3xl mb-2">🎟️</div>
+            <p class="text-sm font-semibold text-slate-600">Nenhum bilhete adicionado ainda</p>
+            <p class="text-xs mt-1">Tire foto de cada bilhete da Mega-Sena para conferir automaticamente.</p>
+          </div>`;
+        return;
+      }
+
+      summarySection.classList.remove('hidden');
+
+      let totalGames = 0;
+      let countSena = 0;
+      let countQuina = 0;
+      let countQuadra = 0;
+      let totalPrize = 0;
+
+      const vQuadra = parseFloat(state.prizes.quadra) || 0;
+      const vQuina = parseFloat(state.prizes.quina) || 0;
+      const vSena = parseFloat(state.prizes.sena) || 0;
+
+      listEl.innerHTML = state.tickets.map((ticket, tIdx) => {
+        const diffConcurso = state.concurso && ticket.concurso && String(state.concurso) !== String(ticket.concurso);
+
+        const gamesHtml = ticket.games.map((game, gIdx) => {
+          totalGames++;
+          const hits = game.filter(n => officialSet.has(n)).length;
+
+          if (hits === 6) { countSena++; totalPrize += vSena; }
+          else if (hits === 5) { countQuina++; totalPrize += vQuina; }
+          else if (hits === 4) { countQuadra++; totalPrize += vQuadra; }
+
+          let badge = `<span class="text-[11px] font-semibold text-slate-400">${hits} acerto${hits === 1 ? '' : 's'}</span>`;
+          let rowBg = 'bg-slate-50/70 border-slate-200/70';
+
+          if (hits === 6) {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-amber-950">🏆 SENA! (6)</span>`;
+            rowBg = 'bg-amber-50 border-amber-300';
+          } else if (hits === 5) {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white">🎉 QUINA! (5)</span>`;
+            rowBg = 'bg-emerald-50 border-emerald-300';
+          } else if (hits === 4) {
+            badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-600 text-white">✨ QUADRA! (4)</span>`;
+            rowBg = 'bg-blue-50 border-blue-300';
+          } else if (hits === 3) {
+            badge = `<span class="text-[11px] font-bold text-amber-600">🔥 Na trave (3)</span>`;
+          }
+
+          const ballsHtml = game.map(num => {
+            const isHit = officialSet.has(num);
+            return `<span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${
+              isHit
+                ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-300'
+                : 'bg-white text-slate-700 border border-slate-200'
+            }">${String(num).padStart(2, '0')}</span>`;
+          }).join('');
+
+          return `
+            <div class="p-2.5 rounded-xl border ${rowBg} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-slate-400 w-5">#${gIdx + 1}</span>
+                <div class="flex flex-wrap gap-1.5">${ballsHtml}</div>
+              </div>
+              <div class="self-end sm:self-center shrink-0">${badge}</div>
+            </div>`;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                ${ticket.previewUrl ? `<img src="${ticket.previewUrl}" onclick="openImageModal('${ticket.previewUrl}')" alt="Miniatura" class="w-10 h-10 rounded-lg object-cover border border-slate-300 cursor-zoom-in" />` : ''}
+                <div>
+                  <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                    <span>Bilhete #${state.tickets.length - tIdx}</span>
+                    ${ticket.concurso ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Conc. ${ticket.concurso}</span>` : ''}
+                  </div>
+                  ${ticket.dataSorteio ? `<p class="text-[11px] text-slate-500">Sorteio: ${ticket.dataSorteio}</p>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditModal(${ticket.id})" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-lg transition">✏️ Editar</button>
+                <button onclick="deleteTicket(${ticket.id})" class="px-2 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 rounded-lg transition">✕</button>
+              </div>
+            </div>
+
+            ${diffConcurso ? `
+              <div class="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium">
+                ⚠️ Atenção: este bilhete é do concurso <strong>${ticket.concurso}</strong>, mas o resultado oficial acima é do concurso <strong>${state.concurso}</strong>.
+              </div>` : ''}
+
+            ${ticket.warning ? `
+              <div class="px-4 py-2 bg-red-50 border-b border-red-200 text-red-700 text-xs font-medium">
+                ${ticket.warning}
+              </div>` : ''}
+
+            <div class="p-3.5 space-y-2">${gamesHtml}</div>
+          </article>`;
+      }).join('');
+
+      document.getElementById('stat-tickets').textContent = state.tickets.length;
+      document.getElementById('stat-games').textContent = totalGames;
+      document.getElementById('stat-sena').textContent = countSena;
+      document.getElementById('stat-quina').textContent = countQuina;
+      document.getElementById('stat-quadra').textContent = countQuadra;
+      document.getElementById('stat-total-prize').textContent = totalPrize.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function deleteTicket(id) {
+      state.tickets = state.tickets.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function clearAllTickets() {
+      if (!confirm('Remover todos os bilhetes conferidos?')) return;
+      state.tickets = [];
+      saveState();
+      renderAll();
+    }
+
+    function openEditModal(id) {
+      const ticket = state.tickets.find(t => t.id === id);
+      if (!ticket) return;
+      editingTicketId = id;
+      document.getElementById('edit-concurso').value = ticket.concurso || '';
+      document.getElementById('edit-games-text').value = ticket.games
+        .map(g => g.map(n => String(n).padStart(2, '0')).join(' '))
+        .join('\n');
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedTicket() {
+      const ticket = state.tickets.find(t => t.id === editingTicketId);
+      if (!ticket) return;
+      ticket.concurso = document.getElementById('edit-concurso').value.trim();
+      const lines = document.getElementById('edit-games-text').value.split('\n');
+      const parsedGames = lines
+        .map(line => [...new Set((line.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 60))].sort((a, b) => a - b))
+        .filter(g => g.length >= 6);
+
+      if (!parsedGames.length) {
+        alert('Insira pelo menos 1 jogo válido com 6 a 20 dezenas (de 01 a 60).');
+        return;
+      }
+      ticket.games = parsedGames;
+      ticket.warning = '';
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast('Bilhete atualizado!');
+    }
+
+    function openImageModal(src) {
+      document.getElementById('modal-preview-img').src = src;
+      const modal = document.getElementById('image-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openSettings() {
+      document.getElementById('cfg-api-key').value = settings.apiKey || '';
+      document.getElementById('cfg-model').value = settings.model || 'gemini-2.5-flash';
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSettings() {
+      settings.apiKey = document.getElementById('cfg-api-key').value.trim();
+      settings.model = document.getElementById('cfg-model').value.trim() || 'gemini-2.5-flash';
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      updateApiBadge();
+      closeSettings();
+      showToast('Configurações salvas!');
+    }
+
+    function updateApiBadge() {
+      const badge = document.getElementById('api-status-badge');
+      badge.textContent = settings.apiKey ? 'Chave Local OK' : 'API';
+    }
+
+    function copySummaryWhatsApp() {
+      const official = [...getValidOfficialSet()].sort((a, b) => a - b).map(n => String(n).padStart(2, '0')).join(' - ');
+      const text = `🍀 *Conferência Mega-Sena* ${state.concurso ? `(Conc. ${state.concurso})` : ''}\n` +
+        `🎱 Resultado: ${official || 'Não informado'}\n` +
+        `🎟️ Bilhetes: ${document.getElementById('stat-tickets').textContent} | Jogos: ${document.getElementById('stat-games').textContent}\n` +
+        `🏆 Sena: ${document.getElementById('stat-sena').textContent} | Quina: ${document.getElementById('stat-quina').textContent} | Quadra: ${document.getElementById('stat-quadra').textContent}\n` +
+        `💰 Prêmio Estimado: ${document.getElementById('stat-total-prize').textContent}`;
+      navigator.clipboard.writeText(text).then(() => showToast('Resumo copiado para colar no WhatsApp!'));
+    }
+
+    init();
+  </script>
+</body>
+</html>
